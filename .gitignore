@@ -3,3 +3,4 @@ managed_components/
 sdkconfig_*
 sdkconfig.old
 /esp-idf/
+__pycache__/
