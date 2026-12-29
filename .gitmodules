@@ -1,0 +1,8 @@
+[submodule "why2025-tanmatsu"]
+	path = why2025-tanmatsu
+	url = https://github.com/sebastius/why2025-tanmatsu.git
+	shallow = true
+[submodule "components/libwebp/libwebp"]
+	path = components/libwebp/libwebp
+	url = https://github.com/webmproject/libwebp.git
+	shallow = true

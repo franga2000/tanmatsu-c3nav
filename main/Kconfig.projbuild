@@ -1,0 +1,18 @@
+menu "c3nav"
+
+    config C3NAV_WIFI_RTT
+        bool "WiFi round trip time ranging (FTM through the C6)"
+        default n
+        help
+            Measure the distance to access points with 802.11mc (FTM) and send it to positioning/locate/.
+            Needs the C6 firmware from why2025-tanmatsu/c6-hosted/fork (see the README). Without it,
+            positioning uses the WiFi scan alone.
+
+    config C3NAV_TILES_WEBP
+        bool "Fetch the map tiles as WebP instead of PNG"
+        default n
+        help
+            The tile server sends both. WebP tiles are smaller to download; they are decoded with
+            libwebp (components/libwebp), which makes the app larger.
+
+endmenu

@@ -1,0 +1,55 @@
+name: Build
+on: [push, pull_request]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: espressif/idf:v6.0.2
+    strategy:
+      matrix:
+        device: [tanmatsu, why2025]
+    steps:
+      - name: Check out repository and BSP
+        uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: Patch ESP-IDF (the 120 MHz PSRAM speed of the WHY2025 badge; the Tanmatsu build uses stock ESP-IDF)
+        if: matrix.device == 'why2025'
+        run: why2025-tanmatsu/tools/patch_esp_idf.sh "$IDF_PATH"
+      - name: Build
+        run: ./build.sh ${{ matrix.device }}
+      - name: Name the binary as metadata.json does
+        run: cp build/${{ matrix.device }}/application.bin c3nav-${{ matrix.device }}.bin
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: c3nav-${{ matrix.device }}
+          path: c3nav-${{ matrix.device }}.bin
+
+  # A tag v* makes a release with the binaries, metadata.json and the icons: the folder an app list (the launcher's SD card layout, why2025-tanmatsu's tools/external_apps.json) takes the app from.
+  # It also holds <slug>.zip, those files in a <slug>/ folder: what tanmatsu.cloud's "Install from .zip" (Installed apps) takes, the folder name being the app's slug.
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Pack the app folder as a zip for tanmatsu.cloud
+        run: |
+          mkdir -p "zip/$SLUG"
+          cp dist/*.bin metadata/metadata.json metadata/icon*.png "zip/$SLUG/"
+          (cd zip && zip -r "../$SLUG.zip" "$SLUG")
+        env:
+          SLUG: com.github.franga2000.c3nav
+      - name: Create release
+        run: gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes dist/*.bin metadata/metadata.json metadata/icon*.png com.github.franga2000.c3nav.zip
+        env:
+          GH_TOKEN: ${{ github.token }}
